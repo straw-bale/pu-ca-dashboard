@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#282829">
+  <title>PU CA Projects Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400&family=Barlow+Condensed:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --r3a-black: #282829;
+      --r3a-blue:  #20ABE2;
+      --r3a-mag:   #D83968;
+      --r3a-lime:  #00914D;
+      --r3a-berry: #6D245D;
+      --off-white: #F4F4F4;
+      --light-gray: #E6E6E6;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Barlow', Arial, Helvetica, sans-serif;
+      background: var(--off-white);
+      color: var(--r3a-black);
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: sticky; top: 0; z-index: 200;
+      background: var(--r3a-black);
+      display: flex; align-items: center;
+      padding: 0 48px; height: 52px; gap: 0;
+    }
+    .nav-brand {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800; font-size: 18px;
+      letter-spacing: 0.05em; text-transform: uppercase;
+      color: #fff; margin-right: 36px; flex-shrink: 0;
+    }
+    .nav-brand span { color: var(--r3a-blue); }
+    .nav-sub {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 500; font-size: 12px;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: rgba(255,255,255,.45);
+    }
+    .nav-today {
+      margin-left: auto;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 12px; font-weight: 500;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: rgba(255,255,255,.35);
+    }
+
+    /* ── Hero ── */
+    .hero {
+      background: var(--r3a-black);
+      padding: 48px 80px 44px;
+      border-bottom: 3px solid var(--r3a-blue);
+    }
+    .hero h1 {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800; font-size: 64px;
+      text-transform: uppercase; line-height: .9;
+      color: #fff; letter-spacing: -.01em;
+    }
+    .hero h1 span { color: var(--r3a-blue); }
+    .hero p {
+      margin-top: 16px; font-size: 13px;
+      color: rgba(255,255,255,.4); max-width: 480px; line-height: 1.7;
+    }
+
+    /* ── Page body ── */
+    .page {
+      padding: 48px 80px;
+    }
+
+    /* ── Section labels ── */
+    .sec-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700; font-size: 11px;
+      letter-spacing: .18em; text-transform: uppercase;
+      color: var(--r3a-blue); margin-bottom: 10px;
+    }
+
+    /* ── Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 48px;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: #fff;
+      border-radius: 4px;
+      padding: 24px 28px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--light-gray);
+    }
+
+    .card-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--r3a-black);
+    }
+
+    .badge {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      background: var(--off-white);
+      color: #555;
+      border-radius: 3px;
+      padding: 0.2rem 0.6rem;
+      white-space: nowrap;
+    }
+
+    .status-tag {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.68rem;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-radius: 2px;
+      padding: 0.18rem 0.6rem;
+      white-space: nowrap;
+    }
+    .status-tag.not-mobilized {
+      background: rgba(216,57,104,.1);
+      color: var(--r3a-mag);
+    }
+    .status-tag.in-construction {
+      background: rgba(0,145,77,.1);
+      color: var(--r3a-lime);
+    }
+
+    .card-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.45rem 0;
+      border-top: 1px solid #f2f2f2;
+      font-size: 0.92rem;
+    }
+    .card-row:first-of-type { border-top: none; }
+
+    .row-label {
+      color: #888;
+      font-weight: 400;
+    }
+
+    .row-value {
+      text-align: right;
+      font-weight: 600;
+      color: var(--r3a-black);
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin-left: 0.5rem;
+      padding: 0.15rem 0.45rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #888;
+      background: #f2f2f2;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      vertical-align: middle;
+    }
+    .copy-btn:hover { background: #e0e0e0; color: #444; }
+    .copy-btn.copied { background: rgba(0,145,77,.15); color: #00914D; }
+
+    .row-value a {
+      color: var(--r3a-blue);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .row-value a:hover { text-decoration: underline; }
+
+    .tbd {
+      color: #bbb;
+      font-style: italic;
+      font-weight: 400;
+    }
+
+    .needed {
+      color: var(--r3a-mag);
+      font-size: 0.78rem;
+      font-style: italic;
+      font-weight: 400;
+    }
+
+    .team-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      justify-content: flex-end;
+    }
+
+    .chip {
+      background: rgba(32,171,226,.12);
+      color: #0e7aaa;
+      border-radius: 2px;
+      padding: 0.12rem 0.5rem;
+      font-size: 0.73rem;
+      font-weight: 600;
+      font-family: 'Barlow Condensed', sans-serif;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Schedule ── */
+    .schedule-header-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .schedule-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+      margin-bottom: 48px;
+    }
+
+    .schedule-table {
+      border-collapse: collapse;
+      min-width: 100%;
+      font-size: 0.9rem;
+      font-family: 'Barlow', Arial, Helvetica, sans-serif;
+    }
+
+    .schedule-table th {
+      padding: 11px 16px;
+      text-align: center;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #fff;
+      background: var(--r3a-black);
+      border-bottom: none;
+      border-right: 1px solid rgba(255,255,255,0.08);
+      white-space: nowrap;
+    }
+
+    .schedule-table th.row-head {
+      text-align: left;
+      min-width: 160px;
+      border-right: 1px solid #3a3a3a;
+    }
+
+    .schedule-table th.current-week {
+      background: var(--r3a-blue) !important;
+      color: #fff;
+    }
+
+    .schedule-table td {
+      padding: 0.5rem 0.9rem;
+      text-align: center;
+      border-bottom: 1px solid #f2f2f2;
+      border-right: 1px solid #f0f0f0;
+      vertical-align: middle;
+    }
+
+    .schedule-table td.row-head {
+      text-align: left;
+      font-weight: 600;
+      color: var(--r3a-black);
+      border-right: 1px solid var(--light-gray);
+      background: #fafafa;
+      white-space: nowrap;
+    }
+
+    .schedule-table tr:last-child td { border-bottom: none; }
+
+    .schedule-table td.current-week {
+      background: rgba(32,171,226,.06);
+    }
+
+    .person-chip {
+      display: inline-block;
+      border-radius: 2px;
+      padding: 0.15rem 0.6rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: 'Barlow Condensed', sans-serif;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    /* ── Map ── */
+    #map {
+      height: 380px;
+      border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+      margin-bottom: 48px;
+    }
+
+    .map-label {
+      background: white;
+      border: 1px solid var(--light-gray);
+      border-radius: 3px;
+      padding: 2px 6px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--r3a-black);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      white-space: nowrap;
+    }
+    .map-label::before { display: none; }
+
+    /* Sticky first column in schedule so project names stay visible while scrolling */
+    .schedule-table th.row-head,
+    .schedule-table td.row-head {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+    }
+    .schedule-table th.row-head { z-index: 3; }
+
+    /* ── Contacts ── */
+    .contacts {
+      background: #fff;
+      border-radius: 4px;
+      padding: 24px 28px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+      margin-bottom: 48px;
+    }
+
+    .contact-list {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .contact-item { font-size: 1rem; }
+
+    .contact-name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--r3a-black);
+    }
+
+    .contact-email {
+      color: var(--r3a-blue);
+      text-decoration: none;
+    }
+    .contact-email:hover { text-decoration: underline; }
+
+    /* ── Billing note ── */
+    .billing-note {
+      margin-top: 0;
+      font-size: 14px;
+      color: #555;
+      line-height: 1.6;
+      margin-bottom: 48px;
+    }
+
+    /* ── Mobile ── */
+    @media (max-width: 600px) {
+      nav { padding: 0 20px; }
+      .nav-sub { display: none; }
+      .nav-today { display: none; }
+      .hero { padding: 32px 24px 28px; }
+      .hero h1 { font-size: 40px; }
+      .page { padding: 32px 20px; }
+      .grid { grid-template-columns: 1fr; }
+      .card-header { flex-wrap: wrap; gap: 0.4rem; }
+      .card-row { min-height: 44px; padding: 0.6rem 0; }
+      .row-value { word-break: break-word; overflow-wrap: break-word; }
+      .copy-btn { display: none; }
+      .schedule-header-row { flex-direction: column; gap: 0.2rem; }
+      #map { height: 260px; }
+      .contact-list { flex-direction: column; gap: 0.75rem; }
+      .contact-item { font-size: 1.05rem; line-height: 1.8; }
+      .schedule-table th,
+      .schedule-table td { padding: 0.4rem 0.5rem; font-size: 0.72rem; }
+      .schedule-table th.row-head,
+      .schedule-table td.row-head { min-width: 110px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav>
+    <div class="nav-brand">R<span>3</span>A</div>
+    <div class="nav-sub">PU CA Projects</div>
+    <div class="nav-today" id="today"></div>
+  </nav>
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>Princeton <span>CA</span><br>Projects</h1>
+    <p>Quick reference for active projects — links, folders, Matterport, and schedules.</p>
+  </div>
+
+  <script>
+    const d = new Date();
+    document.getElementById('today').textContent = 'Today: ' + d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  </script>
+
+  <div class="page">
+
+    <!-- Project Cards -->
+    <div class="sec-label">Projects</div>
+    <div class="grid">
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Kleiner (1F Hoyt)</span>
+          <div style="display:flex;gap:0.4rem;align-items:center;">
+            <span class="status-tag not-mobilized">Not Mobilized</span>
+            <span class="badge">25052</span>
+          </div>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Princeton PM</span>
+          <span class="row-value">Courtney</span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">OAC</span>
+          <span class="row-value needed">Needed</span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Project Folder</span>
+          <span class="row-value" style="font-size:0.75rem;">F:\Projects\25jobs\25052<button class="copy-btn" onclick="copyPath(this,'F:\\Projects\\25jobs\\25052')">Copy</button></span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Matterport</span>
+          <span class="row-value"><a href="https://roboticimaging.ai/deliverables/e7iliFn0lHkYEGapZoXX/download" target="_blank">↗ Link</a></span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Team</span>
+          <span class="row-value">
+            <div class="team-chips">
+              <span class="chip">Naomi</span>
+              <span class="chip">Samantha</span>
+              <span class="chip">Liz</span>
+            </div>
+          </span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Construction Mobilization</span>
+          <span class="row-value">May 28, 2026</span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Substantial Completion</span>
+          <span class="row-value">July 22, 2026</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Rabinowitz (2F Hoyt)</span>
+          <div style="display:flex;gap:0.4rem;align-items:center;">
+            <span class="status-tag in-construction">In Construction</span>
+            <span class="badge">25029</span>
+          </div>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Princeton PM</span>
+          <span class="row-value">Courtney</span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">OAC</span>
+          <span class="row-value needed">Needed</span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Project Folder</span>
+          <span class="row-value" style="font-size:0.75rem;">F:\Projects\25jobs\25029<button class="copy-btn" onclick="copyPath(this,'F:\\Projects\\25jobs\\25029')">Copy</button></span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Matterport</span>
+          <span class="row-value"><a href="https://roboticimaging.ai/deliverables/HdmASiIHa6HMZV8l5Mbp/download" target="_blank">↗ 12/20/2024</a> · <a href="https://roboticimaging.ai/deliverables/ixwuh83iIdXoGC74iQ1o/download" target="_blank">↗ 07/17/2025</a></span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Team</span>
+          <span class="row-value">
+            <div class="team-chips">
+              <span class="chip">Naomi</span>
+              <span class="chip">Sho</span>
+              <span class="chip">Tara</span>
+            </div>
+          </span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Construction Start</span>
+          <span class="row-value">February 27, 2026</span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Substantial Completion</span>
+          <span class="row-value">June 30, 2026</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Forrestal Gas Dynamics Lab</span>
+          <div style="display:flex;gap:0.4rem;align-items:center;">
+            <span class="status-tag not-mobilized">Not Mobilized</span>
+            <span class="badge">24088</span>
+          </div>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Princeton PM</span>
+          <span class="row-value">Vivian</span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">OAC</span>
+          <span class="row-value">Tuesdays</span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Project Folder</span>
+          <span class="row-value" style="font-size:0.75rem;">F:\Projects\24jobs\24088<button class="copy-btn" onclick="copyPath(this,'F:\\Projects\\24jobs\\24088')">Copy</button></span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Matterport</span>
+          <span class="row-value"><a href="https://roboticimaging.ai/deliverables/1fN7PSjtavLqfm83U8Q4/download" target="_blank">↗ Link</a></span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Team</span>
+          <span class="row-value">
+            <div class="team-chips">
+              <span class="chip">Naomi</span>
+              <span class="chip">Tara</span>
+              <span class="chip">Alex</span>
+            </div>
+          </span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Construction Mobilization</span>
+          <span class="row-value">May 7, 2026</span>
+        </div>
+        <div class="card-row">
+          <span class="row-label">Substantial Completion</span>
+          <span class="row-value">August 31, 2026</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Schedule -->
+    <div class="schedule-header-row">
+      <div class="sec-label" style="margin-bottom:0;">Site Visit Rotation</div>
+    </div>
+    <div class="schedule-wrap">
+      <table class="schedule-table" id="scheduleTable"></table>
+    </div>
+    <script>
+      // ── EDIT SCHEDULE HERE ──────────────────────────────────────────
+      const scheduleData = [
+        { week: '2026-04-06', visits: [], out: [] },
+        { week: '2026-04-13', visits: [], out: [] },
+        { week: '2026-04-20', visits: [], out: [] },
+        { week: '2026-04-27', visits: [{ name: 'Sho', note: '4/28' }], out: ['Alex'] },
+        { week: '2026-05-04', visits: [], out: [] },
+        { week: '2026-05-11', visits: [{ name: 'Naomi', note: '5/15' }], out: [] },
+        { week: '2026-05-18', visits: [], out: [] },
+        { week: '2026-05-25', visits: [{ name: 'Tara', note: '5/28' }], out: [] },
+        { week: '2026-06-01', visits: [], out: [] },
+        { week: '2026-06-08', visits: [{ name: 'Alex', note: '6/10' }], out: [] },
+        { week: '2026-06-15', visits: [], out: [] },
+        { week: '2026-06-22', visits: [{ name: 'Tara', note: '6/25' }], out: [] },
+        { week: '2026-06-29', visits: [], out: [] },
+        { week: '2026-07-06', visits: [{ name: 'Alex', note: '7/7' }], out: [] },
+        { week: '2026-07-13', visits: [], out: [] },
+        { week: '2026-07-20', visits: [{ name: 'Samantha', note: '7/24' }, { name: 'Liz', note: '7/24' }], out: [] },
+        { week: '2026-07-27', visits: [], out: [] },
+        { week: '2026-08-03', visits: [], out: [] },
+        { week: '2026-08-10', visits: [], out: [] },
+        { week: '2026-08-17', visits: [], out: [] },
+        { week: '2026-08-24', visits: [], out: [] },
+        { week: '2026-08-31', visits: [], out: [] },
+        { week: '2026-09-07', visits: [], out: [] },
+        { week: '2026-09-14', visits: [], out: [] },
+        { week: '2026-09-21', visits: [], out: [] },
+        { week: '2026-09-28', visits: [], out: [] },
+      ];
+
+      const projectRows = ['Kleiner (1F Hoyt)', 'Rabinowitz (2F Hoyt)', 'Forrestal Gas Dynamics Lab'];
+
+      const constructionBars = [
+        { label: 'Kleiner',    start: '2026-05-28', end: '2026-07-22', bg: 'rgba(32,171,226,.15)', color: '#0e7aaa' },
+        { label: 'Rabinowitz', start: '2026-02-27', end: '2026-06-30', bg: 'rgba(216,57,104,.1)',  color: '#D83968' },
+        { label: 'Forrestal',  start: '2026-05-07',  end: '2026-08-31', bg: 'rgba(0,145,77,.12)',   color: '#00914D' },
+      ];
+
+      const personColors = {
+        'Naomi':    { bg: 'rgba(32,171,226,.15)',  color: '#0e7aaa' },
+        'Samantha': { bg: 'rgba(216,57,104,.12)',  color: '#D83968' },
+        'Liz':      { bg: 'rgba(0,145,77,.12)',    color: '#00914D' },
+        'Sho':      { bg: 'rgba(109,36,93,.12)',   color: '#6D245D' },
+        'Tara':     { bg: 'rgba(40,40,41,.08)',    color: '#555'    },
+        'Alex':     { bg: 'rgba(32,171,226,.25)',  color: '#0a5f82' },
+      };
+
+      function getMonday(dateStr) {
+        return new Date(dateStr + 'T12:00:00');
+      }
+
+      function formatWeek(dateStr) {
+        const d = getMonday(dateStr);
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+
+      function copyPath(btn, path) {
+        navigator.clipboard.writeText(path).then(() => {
+          btn.textContent = 'Copied!';
+          btn.classList.add('copied');
+          setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+        });
+      }
+
+function isCurrentWeek(dateStr) {
+        const now = new Date();
+        const mon = getMonday(dateStr);
+        const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+        return now >= mon && now <= sun;
+      }
+
+      function chipHtml(person) {
+        const name = typeof person === 'string' ? person : person.name;
+        const note = typeof person === 'object' && person.note ? person.note : null;
+        const c = personColors[name] || { bg: '#f0f0ef', color: '#555' };
+        const noteHtml = note ? `<span style="display:block;font-size:0.78rem;font-weight:400;margin-top:1px;opacity:0.85;">${note}</span>` : '';
+        return `<span class="person-chip" style="background:${c.bg};color:${c.color};${note ? 'display:inline-flex;flex-direction:column;align-items:center;line-height:1.2;' : ''}">${name}${noteHtml}</span>`;
+      }
+
+      function startWeekIdx(dateStr) {
+        const d = new Date(dateStr + 'T12:00:00');
+        for (let i = 0; i < scheduleData.length; i++) {
+          const wEnd = new Date(scheduleData[i].week + 'T12:00:00');
+          wEnd.setDate(wEnd.getDate() + 6);
+          if (d <= wEnd) return i;
+        }
+        return scheduleData.length;
+      }
+
+      function endWeekIdx(dateStr) {
+        const d = new Date(dateStr + 'T12:00:00');
+        for (let i = scheduleData.length - 1; i >= 0; i--) {
+          const wStart = new Date(scheduleData[i].week + 'T12:00:00');
+          if (d >= wStart) return i;
+        }
+        return -1;
+      }
+
+      const table = document.getElementById('scheduleTable');
+
+      // Header
+      let thead = '<thead><tr><th class="row-head">Project</th>';
+      scheduleData.forEach(w => {
+        const cur = isCurrentWeek(w.week);
+        const idAttr = cur ? ' id="current-week-col"' : '';
+        if (cur) {
+          thead += `<th${idAttr} class="current-week" style="position:relative;padding-top:1.5rem;">
+            <div style="position:absolute;top:4px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.25);color:#fff;font-family:'Barlow Condensed',sans-serif;font-size:0.58rem;font-weight:700;letter-spacing:0.1em;border-radius:2px;padding:1px 5px;white-space:nowrap;">TODAY</div>
+            ${formatWeek(w.week)}
+          </th>`;
+        } else {
+          thead += `<th>${formatWeek(w.week)}</th>`;
+        }
+      });
+      thead += '</tr></thead>';
+
+      // Body
+      let tbody = '<tbody>';
+
+      // Construction section label
+      tbody += `<tr>
+        <td class="row-head" style="font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:var(--r3a-blue);">Construction</td>
+        ${scheduleData.map(w => `<td class="${isCurrentWeek(w.week) ? 'current-week' : ''}"></td>`).join('')}
+      </tr>`;
+
+      constructionBars.forEach(bar => {
+        tbody += `<tr><td class="row-head" style="font-size:0.8rem;color:#666;">${bar.label}</td>`;
+        if (!bar.start) {
+          scheduleData.forEach(w => {
+            const cur = isCurrentWeek(w.week) ? ' current-week' : '';
+            tbody += `<td class="${cur}" style="color:#ccc;font-size:0.7rem;font-style:italic;text-align:center;">TBD</td>`;
+          });
+        } else {
+          const si = startWeekIdx(bar.start);
+          const ei = endWeekIdx(bar.end);
+          for (let i = 0; i < scheduleData.length; ) {
+            const cur = isCurrentWeek(scheduleData[i].week) ? ' current-week' : '';
+            if (i === si && ei >= si) {
+              const span = ei - si + 1;
+              tbody += `<td colspan="${span}" style="padding:4px 6px;">
+                <div style="background:${bar.bg};border-radius:2px;padding:3px 10px;text-align:center;white-space:nowrap;">
+                  <span style="font-family:'Barlow Condensed',sans-serif;color:${bar.color};font-size:0.72rem;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">${bar.label}</span>
+                </div>
+              </td>`;
+              i = ei + 1;
+            } else {
+              tbody += `<td class="${cur}"></td>`;
+              i++;
+            }
+          }
+        }
+        tbody += '</tr>';
+      });
+
+      // Divider
+      tbody += `<tr><td colspan="${scheduleData.length + 1}" style="padding:0;height:1px;background:var(--light-gray);"></td></tr>`;
+
+      // Site visits section label
+      tbody += `<tr>
+        <td class="row-head" style="font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:var(--r3a-blue);">Site Visits</td>
+        ${scheduleData.map(w => `<td class="${isCurrentWeek(w.week) ? 'current-week' : ''}"></td>`).join('')}
+      </tr>`;
+
+      tbody += `<tr><td class="row-head"></td>`;
+      scheduleData.forEach(w => {
+        const cur = isCurrentWeek(w.week) ? ' current-week' : '';
+        const chips = (w.visits || []).map(name => chipHtml(name)).join(' ');
+        tbody += `<td class="${cur}" style="text-align:center;">${chips}</td>`;
+      });
+      tbody += '</tr>';
+
+      tbody += '</tbody>';
+
+      table.innerHTML = thead + tbody;
+
+      // Scroll current week into view
+      const currentCol = document.getElementById('current-week-col');
+      if (currentCol) {
+        const wrap = currentCol.closest('.schedule-wrap');
+        wrap.scrollLeft = currentCol.offsetLeft - wrap.offsetWidth / 2 + currentCol.offsetWidth / 2;
+      }
+    </script>
+
+    <!-- Map -->
+    <div class="sec-label">Locations</div>
+    <div id="map"></div>
+    <script>
+      const map = L.map('map').setView([40.3475, -74.6344], 13);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>',
+        subdomains: 'abcd',
+        maxZoom: 19
+      }).addTo(map);
+
+      const projects = [
+        { label: 'Hoyt Laboratory', popup: '<strong>Hoyt Laboratory</strong><br/>Kleiner 1F · 25052 · Not Mobilized<br/>Rabinowitz 2F · 25029 · In Construction', lat: 40.34969636539485, lng: -74.65463502925094 },
+        { label: 'Forrestal Gas Dynamics Lab', popup: '<strong>Forrestal Gas Dynamics Lab</strong><br/>24088 · Not Mobilized', lat: 40.34527868176336, lng: -74.6141428629242 },
+      ];
+
+      projects.forEach(p => {
+        const icon = L.divIcon({
+          className: '',
+          html: `<div style="background:#20ABE2;width:13px;height:13px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35);"></div>`,
+          iconSize: [13, 13],
+          iconAnchor: [6, 6]
+        });
+        L.marker([p.lat, p.lng], { icon })
+          .addTo(map)
+          .bindPopup(p.popup)
+          .bindTooltip(p.label, { permanent: true, direction: 'right', className: 'map-label' });
+      });
+
+      const libraryIcon = L.divIcon({
+        className: '',
+        html: `<div style="font-size:28px;line-height:1;">📚</div>`,
+        iconSize: [32, 32], iconAnchor: [16, 16]
+      });
+      L.marker([40.35170078838896, -74.66028049814474], { icon: libraryIcon })
+        .addTo(map)
+        .bindPopup(`<strong>Library</strong><br/><a href="https://maps.app.goo.gl/G4fCQQJD6MM3fyM98" target="_blank">Open in Google Maps</a>`)
+        .bindTooltip("Library", { permanent: true, direction: 'right', className: 'map-label' });
+
+      const pizzaIcon = L.divIcon({
+        className: '',
+        html: `<div style="font-size:28px;line-height:1;">🍕</div>`,
+        iconSize: [32, 32], iconAnchor: [16, 16]
+      });
+      L.marker([40.352179685731734, -74.6518191482022], { icon: pizzaIcon })
+        .addTo(map)
+        .bindPopup(`<strong>Alex's pizza pick</strong><br/><a href="https://maps.app.goo.gl/wgofyX2Hnn6u2KYTA" target="_blank">Open in Google Maps</a>`)
+        .bindTooltip("Alex's pizza pick", { permanent: true, direction: 'right', className: 'map-label' });
+
+      const coffeeIcon = L.divIcon({
+        className: '',
+        html: `<div style="font-size:28px;line-height:1;">☕</div>`,
+        iconSize: [32, 32], iconAnchor: [16, 16]
+      });
+      L.marker([40.35236627001062, -74.65118005833223], { icon: coffeeIcon })
+        .addTo(map)
+        .bindPopup(`<strong>Naomi's coffee pick</strong><br/><a href="https://maps.app.goo.gl/f2bAMZqeYP49LkgS7" target="_blank">Open in Google Maps</a>`)
+        .bindTooltip("Naomi's coffee pick", { permanent: true, direction: 'right', className: 'map-label' });
+    </script>
+
+    <!-- Princeton PMs -->
+    <div class="sec-label">Princeton PMs</div>
+    <div class="contacts">
+      <div class="contact-list">
+        <div class="contact-item">
+          <div class="contact-name">Courtney</div>
+          <a class="contact-email" href="mailto:claruffa@princeton.edu">claruffa@princeton.edu</a>
+        </div>
+        <div class="contact-item">
+          <div class="contact-name">Vivian</div>
+          <a class="contact-email" href="mailto:vm1635@princeton.edu">vm1635@princeton.edu</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Billing Note -->
+    <div class="billing-note">
+      <strong>Billing Note —</strong> If your feet are on the ground in NJ and you are working on a NJ project, label the time as out of state.
+    </div>
+
+  </div><!-- /page -->
+
+</body>
+</html>
